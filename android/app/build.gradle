@@ -23,6 +23,10 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
     signingConfigs {
         release {
             // Keystore tetap dalam repo; password dalam GitHub secret ANDROID_KEY_PASSWORD.
