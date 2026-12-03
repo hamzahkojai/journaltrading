@@ -37,7 +37,11 @@ jobs:
           java-version: 21
           cache: gradle
 
-      - uses: android-actions/setup-android@v3
+      - name: Android SDK (lesen + platform 37)
+        run: |
+          SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platforms;android-37" > /dev/null || echo "::warning::platform 37 tak install sekarang, Gradle akan cuba sendiri"
 
       - name: Install & sync web ke Android
         run: |
