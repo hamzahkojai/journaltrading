@@ -1,0 +1,20 @@
+{
+  "name": "Trading Journal",
+  "short_name": "Trading Journal",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eaf0f4",
+  "theme_color": "#fbfaf2",
+  "lang": "ms",
+  "dir": "ltr",
+  "description": "Jurnal trading simple: screenshot, video backtest, plan, call/box, remark, pelajaran dan silap harian. Tanpa price, tanpa lot.",
+  "categories": ["finance", "productivity", "education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

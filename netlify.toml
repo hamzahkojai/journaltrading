@@ -1,0 +1,13 @@
+# Netlify (kalau link repo ni ke site tradingjournalku): web app dalam www/, sync function dalam netlify/functions/
+[build]
+  publish = "www"
+  functions = "netlify/functions"
+  command = "echo 'tiada build — web statik'"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/ff/*"
+  to = "https://nfs.faireconomy.media/:splat"
+  status = 200

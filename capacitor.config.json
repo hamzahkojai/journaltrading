@@ -1,0 +1,22 @@
+{
+  "appId": "com.hamzah.tradingjournal",
+  "appName": "Trading Journal",
+  "webDir": "www",
+  "backgroundColor": "#eaf0f4",
+  "android": {
+    "backgroundColor": "#eaf0f4",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_tj",
+      "iconColor": "#18191d"
+    },
+    "SystemBars": {
+      "style": "LIGHT",
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

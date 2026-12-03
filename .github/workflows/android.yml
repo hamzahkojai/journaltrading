@@ -1,0 +1,102 @@
+name: Build APK Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'www/**'
+      - 'android/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install & sync web ke Android
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: Semak secret signing
+        id: sec
+        env:
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KP" ]; then
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Secret ANDROID_KEY_PASSWORD belum ada::Repo → Settings → Secrets and variables → Actions → New repository secret. Lepas tambah, Actions → Build APK Android → Run workflow. Build kali ni cuma test compile, TIADA APK."
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build APK (signed)
+        if: steps.sec.outputs.ok == 'true'
+        working-directory: android
+        env:
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK" || { echo "::error::APK signed tak jumpa — semak password secret"; ls -R app/build/outputs/apk; exit 1; }
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$APK" | head -3
+          cp "$APK" "$GITHUB_WORKSPACE/TradingJournal.apk"
+
+      - name: Test compile sahaja (tiada secret)
+        if: steps.sec.outputs.ok != 'true'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Simpan APK (artifact)
+        if: steps.sec.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TradingJournal-build-${{ github.run_number }}
+          path: TradingJournal.apk
+          retention-days: 14
+
+      - name: Release (link download tetap)
+        if: steps.sec.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v5.0.${{ github.run_number }}"
+          MSG="$(git log -1 --pretty=%s)"
+          gh release create "$TAG" TradingJournal.apk \
+            --title "Trading Journal $TAG" \
+            --notes "Build ${{ github.run_number }} · ${MSG}
+
+          Install: download TradingJournal.apk → buka → Install. Update atas app lama, data kekal." \
+            --latest
+          # simpan 5 release terbaru je
+          gh release list --limit 100 --json tagName,createdAt --jq 'sort_by(.createdAt) | reverse | .[5:] | .[].tagName' \
+            | xargs -r -n1 gh release delete --cleanup-tag -y || true
