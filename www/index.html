@@ -1154,14 +1154,30 @@ async function fetchNews(force) {
           arr = await r.json();
         }
         if (!Array.isArray(arr) || !arr.length || !arr[0].title) continue;
-        S.news = {at: Date.now(), items: arr.map(x => ({t: x.title, c: x.country, ms: Date.parse(x.date), imp: x.impact, f: x.forecast || '', p: x.previous || '', a: x.actual || ''})).filter(x => !isNaN(x.ms))};
+        S.news = {at: Date.now(), src: 'ff', items: ffItems(arr)};
         await DB.put('kv', S.news, 'news');
         scheduleNewsAlerts();
         return S.news;
       } catch (e) { /* try next */ }
     }
+    // Sumber ke-3: Apps Script Kiraan Gold (action=news). sync.gs dah cache 1 jam + simpan news.json dalam KIRAAN_SYNC,
+    // jadi kalau ForexFactory block IP Netlify / phone, news tetap keluar (mungkin versi lama sikit).
+    if (kgOn()) {
+      try {
+        const j = await kgCall({action: 'news'}, 30000);
+        if (Array.isArray(j.events) && j.events.length && j.events[0].title) {
+          S.news = {at: Date.now(), src: 'kg', stale: !!j.stale, items: ffItems(j.events)};
+          await DB.put('kv', S.news, 'news');
+          scheduleNewsAlerts();
+          return S.news;
+        }
+      } catch (e) { console.warn('news kg', e); }
+    }
     return S.news;
   } finally { newsBusy = false; }
+}
+function ffItems(arr) {
+  return arr.map(x => ({t: x.title, c: x.country, ms: Date.parse(x.date), imp: x.impact, f: x.forecast || '', p: x.previous || '', a: x.actual || ''})).filter(x => !isNaN(x.ms));
 }
 const IMP = {High:{c:'hi', l:'High'}, Medium:{c:'md', l:'Med'}, Holiday:{c:'hol', l:'Cuti'}};
 function newsFor(fromDay, toDay, opts = {}) {
@@ -1192,7 +1208,7 @@ function newsBox() {
     <div class="dch-h"><h4>📰 News penting</h4><div class="seg3">${[['USD','USD'],['ALL','Semua']].map(([k,l]) => `<button class="${S.newsCur===k?'on':''}" data-nc="${k}">${l}</button>`).join('')}</div></div>
     ${next ? `<div class="nnext"><span>⚡</span><div><small>High impact seterusnya · ${countdown(next.ms)}</small><b>${esc(next.c)} ${esc(next.t)}</b></div><em>${hm(next.ms)}</em></div>` : ''}
     <div class="nlist">${body}</div>
-    <div class="nfoot"><span><i class="imp hi"></i>High <i class="imp md"></i>Medium · masa Malaysia</span><span>${lastDay && lastDay < end ? `Data sampai ${midDate(lastDay).split(',')[1]} · ` : ''}ForexFactory · ${S.news ? ago(S.news.at) : ''}</span></div>`;
+    <div class="nfoot"><span><i class="imp hi"></i>High <i class="imp md"></i>Medium · masa Malaysia</span><span>${lastDay && lastDay < end ? `Data sampai ${midDate(lastDay).split(',')[1]} · ` : ''}ForexFactory${S.news?.src === 'kg' ? ' (via Kiraan Gold' + (S.news.stale ? ', simpanan lama' : '') + ')' : ''} · ${S.news ? ago(S.news.at) : ''}</span></div>`;
 }
 function bindNews() {
   const box = $('#newsbox'); if (!box) return;
